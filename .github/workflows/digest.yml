@@ -1,0 +1,70 @@
+name: weekly-digest
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "ISO week (e.g. 2026-W21) or 'last' or 'current'"
+        required: false
+        default: "last"
+      critique:
+        description: "Run critic pass"
+        type: boolean
+        default: true
+      forecast:
+        description: "Add forecast"
+        type: boolean
+        default: true
+
+jobs:
+  run-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install deps
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Run tests
+        run: bun test
+
+      - name: Run digest
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          CALENDLY_API_TOKEN: ${{ secrets.CALENDLY_API_TOKEN }}
+          WINDSOR_AI_KEY: ${{ secrets.WINDSOR_AI_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GMAIL_ACCESS_TOKEN: ${{ secrets.GMAIL_ACCESS_TOKEN }}
+          DIGEST_QUARTERLY_TARGET: ${{ vars.DIGEST_QUARTERLY_TARGET || '50000' }}
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.critique || 'true' }}" = "true" ]; then FLAGS="$FLAGS --critique"; fi
+          if [ "${{ inputs.forecast || 'true' }}" = "true" ]; then FLAGS="$FLAGS --forecast"; fi
+          WEEK="${{ inputs.week || 'last' }}"
+          bun run src/cli.ts --week "$WEEK" $FLAGS
+
+      - name: Commit digest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/
+          if ! git diff --cached --quiet; then
+            git commit -m "weekly digest: $(date -u +'%Y-W%V')"
+            git push
+          else
+            echo "no new digest to commit"
+          fi

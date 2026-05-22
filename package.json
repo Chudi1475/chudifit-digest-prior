@@ -1,0 +1,30 @@
+{
+  "name": "chudifit-digest",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Weekly KPI digest agent. Pulls revenue, bookings, reach. Compares week-over-week. Stores history.",
+  "scripts": {
+    "digest": "bun run src/cli.ts",
+    "digest:current": "bun run src/cli.ts --week current",
+    "digest:dry": "bun run src/cli.ts --dry-run",
+    "digest:critique": "bun run src/cli.ts --critique",
+    "digest:full": "bun run src/cli.ts --critique --content --forecast",
+    "backfill": "bun run scripts/backfill.ts",
+    "seed": "bun run scripts/seed.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "dashboard": "bun run scripts/serve-dashboard.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "latest",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.8.0",
+    "@types/node": "^20.0.0",
+    "bun-types": "latest",
+    "typescript": "^5.5.0"
+  }
+}
