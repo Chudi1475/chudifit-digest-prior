@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { requireEnv } from "../src/lib/http.ts";
 import { log } from "../src/lib/logger.ts";
+import { fetchDigests } from "../src/lib/dashboard-data.ts";
 
 const PORT = Number(process.env.DASHBOARD_PORT ?? 4321);
 
@@ -12,22 +13,6 @@ const TYPES: Record<string, string> = {
   ".json": "application/json",
   ".svg": "image/svg+xml",
 };
-
-async function fetchDigests(): Promise<any[]> {
-  const supa = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_KEY;
-  if (!supa || !key) return [];
-  try {
-    const res = await fetch(
-      `${supa}/rest/v1/digests?select=*&order=range_start.asc&limit=26`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` } }
-    );
-    if (!res.ok) return [];
-    return (await res.json()) as any[];
-  } catch {
-    return [];
-  }
-}
 
 async function fetchOutputs(): Promise<string[]> {
   const { readdir } = await import("node:fs/promises");
