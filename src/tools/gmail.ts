@@ -56,6 +56,14 @@ function categorize(headers: { name: string; value: string }[], snippet: string)
   return "junk";
 }
 
+// Gmail's before: is exclusive and date-only values use Pacific time. Epoch
+// seconds give exact UTC bounds covering start..end inclusive.
+export function gmailDateRange(start: string, end: string): string {
+  const after = Math.floor(Date.parse(`${start}T00:00:00Z`) / 1000);
+  const before = Math.floor(Date.parse(`${end}T00:00:00Z`) / 1000) + 86400;
+  return `after:${after} before:${before}`;
+}
+
 export const gmailInquiries = tool(
   "gmail_inquiries",
   "Search Gmail for new client inquiries in a date range. Categorizes by cold/warm/partner/junk.",
@@ -78,7 +86,7 @@ export const gmailInquiries = tool(
         ],
       };
     }
-    const query = `is:unread after:${start} before:${end} -in:sent -in:chats`;
+    const query = `is:unread ${gmailDateRange(start, end)} -in:sent -in:chats`;
     const list = await fetchJson<GmailListResponse>(
       `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(query)}&maxResults=100`,
       { headers: { Authorization: `Bearer ${token}` } }
