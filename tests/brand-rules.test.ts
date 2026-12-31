@@ -1,4 +1,5 @@
 import { describe, expect, test, beforeAll, afterAll } from "bun:test";
+import type { HookInput } from "@anthropic-ai/claude-agent-sdk";
 import { brandRulesHook } from "../src/hooks/brand-rules.ts";
 import { writeFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,13 +14,18 @@ afterAll(async () => {
   await rm(tmpDir, { recursive: true, force: true });
 });
 
+function writeInput(path: string): HookInput {
+  return {
+    hook_event_name: "PostToolUse",
+    tool_name: "Write",
+    tool_input: { file_path: path },
+  } as unknown as HookInput;
+}
+
 async function runHook(content: string, name = "doc.md"): Promise<string | undefined> {
   const path = join(tmpDir, name);
   await writeFile(path, content, "utf-8");
-  const res = await brandRulesHook({
-    tool_name: "Write",
-    tool_input: { file_path: path },
-  } as any);
+  const res = await brandRulesHook(writeInput(path), undefined, { signal: new AbortController().signal });
   return (res as any)?.systemMessage;
 }
 
@@ -55,10 +61,9 @@ describe("brandRulesHook", () => {
     const path = join(tmpDir, ".claude", "agents", "x.md");
     await mkdir(join(tmpDir, ".claude", "agents"), { recursive: true });
     await writeFile(path, "this has an em dash —", "utf-8");
-    const res = await brandRulesHook({
-      tool_name: "Write",
-      tool_input: { file_path: path },
-    } as any);
+    const res = await brandRulesHook(writeInput(path), undefined, {
+      signal: new AbortController().signal,
+    });
     expect((res as any)?.systemMessage).toBeUndefined();
   });
 });

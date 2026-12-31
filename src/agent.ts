@@ -1,4 +1,5 @@
 import { query, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
+import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import {
   stripeRevenue,
   calendlyBookings,
@@ -44,6 +45,11 @@ const chudifitServer = createSdkMcpServer({
     obsidianPartners,
   ],
 });
+
+// The SDK expects every hook event to map to an array of matchers.
+export const DIGEST_HOOKS: Options["hooks"] = {
+  PostToolUse: [{ matcher: "Write|Edit", hooks: [brandRulesHook] }],
+};
 
 const ALL_TOOLS = [
   "mcp__chudifit__stripe_revenue",
@@ -152,7 +158,7 @@ export async function runDigest(opts: CliOptions): Promise<void> {
       settingSources: ["project"],
       mcpServers: { chudifit: chudifitServer },
       allowedTools: ALL_TOOLS,
-      hooks: { PostToolUse: brandRulesHook },
+      hooks: DIGEST_HOOKS,
     },
   });
 
