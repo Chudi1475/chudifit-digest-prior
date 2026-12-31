@@ -11,6 +11,7 @@ const FORBIDDEN_PHRASES = [
 ];
 
 export const brandRulesHook: HookCallback = async (input) => {
+  if (input.hook_event_name !== "PostToolUse") return {};
   const isWriteLike = input.tool_name === "Write" || input.tool_name === "Edit";
   if (!isWriteLike) return {};
 
