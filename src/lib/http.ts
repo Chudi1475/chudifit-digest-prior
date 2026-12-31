@@ -4,6 +4,8 @@ export interface FetchOptions {
   timeoutMs?: number;
 }
 
+class NonRetryableHttpError extends Error {}
+
 export async function fetchJson<T>(
   url: string,
   init: RequestInit = {},
@@ -25,11 +27,12 @@ export async function fetchJson<T>(
       }
       if (!res.ok) {
         const body = await res.text();
-        throw new Error(`HTTP ${res.status} for ${url}: ${body.slice(0, 300)}`);
+        throw new NonRetryableHttpError(`HTTP ${res.status} for ${url}: ${body.slice(0, 300)}`);
       }
       return (await res.json()) as T;
     } catch (err) {
       clearTimeout(timer);
+      if (err instanceof NonRetryableHttpError) throw err;
       lastErr = err;
       if (attempt === retries) break;
       await sleep(backoff * 2 ** attempt);
