@@ -22,10 +22,12 @@ export const forecastNext = tool(
     const key = requireEnv("SUPABASE_SERVICE_KEY");
     const target = Number(optionalEnv("DIGEST_QUARTERLY_TARGET") ?? "50000");
 
-    const rows = await fetchJson<HistoryRow[]>(
-      `${supa}/rest/v1/digests?select=week,range_start,revenue_net,bookings_attended,reach_total&order=range_start.asc&limit=12`,
+    // Newest 12 weeks, then back to chronological order for the slope fit.
+    const recent = await fetchJson<HistoryRow[]>(
+      `${supa}/rest/v1/digests?select=week,range_start,revenue_net,bookings_attended,reach_total&order=range_start.desc&limit=12`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` } }
     );
+    const rows = [...recent].reverse();
 
     const revenueSeries = rows.map((r) => Number(r.revenue_net));
     const bookingsSeries = rows.map((r) => Number(r.bookings_attended));
